@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAVI — AI Mathematics Teacher</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0a0f1a;
+    --bg2:#111827;
+    --bg3:#1a2332;
+    --bg4:#1e2a3a;
+    --border:#2a3a50;
+    --border2:#3a4f6a;
+    --teal:#10b981;
+    --teal2:#059669;
+    --teal-dim:#0d3d2e;
+    --teal-glow:#10b98120;
+    --amber:#f59e0b;
+    --amber-dim:#3d2a0a;
+    --amber-glow:#f59e0b18;
+    --text:#e2e8f0;
+    --text2:#94a3b8;
+    --text3:#475569;
+    --white:#f8fafc;
+    --red:#ef4444;
+    --radius:10px;
+    --radius-sm:7px;
+    --radius-lg:14px;
+    --font:'Inter',sans-serif;
+    --font-serif:'DM Serif Display',serif;
+    --font-mono:'JetBrains Mono',monospace;
+  }
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.6}
+  a{color:var(--teal);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* ── KEY SETUP SCREEN ── */
+  #setup{
+    display:flex;align-items:center;justify-content:center;
+    min-height:100vh;padding:2rem;
+  }
+  .setup-card{
+    background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);
+    padding:2.2rem 2.2rem;max-width:560px;width:100%;text-align:center;
+  }
+  .setup-symbol{
+    font-family:var(--font-serif);font-size:52px;color:var(--teal);
+    width:80px;height:80px;border-radius:50%;background:var(--teal-dim);
+    border:1.5px solid var(--teal2);display:flex;align-items:center;justify-content:center;
+    margin:0 auto 1.2rem;
+  }
+  .setup-title{font-family:var(--font-serif);font-size:32px;color:var(--white);margin-bottom:.4rem}
+  .setup-sub{font-size:13px;color:var(--text2);margin-bottom:1.4rem;line-height:1.7}
+  .setup-label{font-size:11px;font-weight:600;color:var(--text3);text-align:left;display:block;margin-bottom:7px;letter-spacing:.06em;text-transform:uppercase}
+  .setup-inp{
+    width:100%;padding:11px 14px;background:var(--bg3);border:1px solid var(--border2);
+    border-radius:var(--radius-sm);color:var(--text);font-family:var(--font-mono);font-size:13px;
+    outline:none;transition:border-color .2s;
+  }
+  .setup-inp:focus{border-color:var(--teal)}
+  .setup-btn{
+    width:100%;margin-top:1rem;padding:12px;background:var(--teal2);color:#fff;
+    border:none;border-radius:var(--radius-sm);font-family:var(--font);font-size:14px;
+    font-weight:600;cursor:pointer;transition:background .2s;letter-spacing:.01em;
+  }
+  .setup-btn:hover{background:var(--teal)}
+  .setup-note{font-size:11px;color:var(--text3);margin-top:1.2rem;line-height:1.7}
+  .setup-err{font-size:12px;color:var(--red);margin-top:.6rem;display:none}
+
+  /* Provider grid */
+  .prov-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1.2rem}
+  .prov-card{
+    padding:11px 12px;background:var(--bg3);border:1.5px solid var(--border);
+    border-radius:var(--radius);cursor:pointer;text-align:left;transition:all .18s;
+  }
+  .prov-card:hover{background:var(--bg4);border-color:var(--border2)}
+  .prov-card.selected{border-color:var(--teal2);background:var(--teal-dim)}
+  .prov-card.selected-amber{border-color:var(--amber);background:var(--amber-dim)}
+  .prov-badge{
+    font-size:9px;font-weight:700;border-radius:999px;padding:2px 7px;
+    display:inline-block;margin-bottom:5px;letter-spacing:.04em;
+  }
+  .badge-free{color:var(--teal);background:var(--teal-dim);border:0.5px solid var(--teal2)}
+  .badge-paid{color:var(--amber);background:var(--amber-dim);border:0.5px solid var(--amber)}
+  .prov-name{font-size:13.5px;font-weight:600;color:var(--white);margin-bottom:2px}
+  .prov-model{font-size:10.5px;color:var(--text2);font-family:var(--font-mono);margin-bottom:2px}
+  .prov-note{font-size:10px;color:var(--text3)}
+
+  /* Key guide box */
+  .key-guide-box{
+    font-size:11.5px;color:var(--text2);background:var(--bg4);border:0.5px solid var(--border2);
+    border-radius:var(--radius-sm);padding:9px 12px;margin-top:8px;line-height:1.65;text-align:left;
+  }
+
+  @media(max-width:480px){.prov-grid{grid-template-columns:1fr 1fr}}
+
+  /* ── MAIN APP ── */
+  #app{display:none;height:100vh;flex-direction:column;max-width:900px;margin:0 auto;padding:0 1rem}
+
+  /* Header */
+  .hdr{
+    display:flex;align-items:center;gap:14px;padding:14px 0 12px;
+    border-bottom:1px solid var(--border);flex-shrink:0;
+  }
+  .hdr-av{
+    width:48px;height:48px;border-radius:50%;background:var(--teal-dim);
+    border:1.5px solid var(--teal2);display:flex;align-items:center;justify-content:center;
+    font-family:var(--font-serif);font-size:24px;color:var(--teal);flex-shrink:0;
+  }
+  .hdr-name{font-family:var(--font-serif);font-size:22px;color:var(--white);line-height:1}
+  .hdr-desc{font-size:11.5px;color:var(--text2);margin-top:3px}
+  .hdr-badge{
+    font-size:10px;padding:2px 9px;border-radius:999px;background:var(--teal-dim);
+    border:0.5px solid var(--teal2);color:var(--teal);font-weight:500;display:inline-block;margin-top:5px;
+  }
+  .hdr-right{margin-left:auto;text-align:right;flex-shrink:0}
+  .hdr-lvl-label{font-size:10px;color:var(--text3);letter-spacing:.04em}
+  .hdr-lvl-val{font-size:12px;font-weight:600;color:var(--teal);margin-top:2px}
+  .key-btn{
+    font-size:11px;padding:4px 10px;background:transparent;border:0.5px solid var(--border2);
+    border-radius:var(--radius-sm);color:var(--text2);cursor:pointer;margin-top:6px;font-family:var(--font);
+  }
+  .key-btn:hover{border-color:var(--teal);color:var(--teal)}
+
+  /* Controls */
+  .controls{padding:10px 0 0;flex-shrink:0}
+  .c-label{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:.07em;margin-bottom:6px;text-transform:uppercase}
+  .lvl-bar{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+  .lvlb{
+    font-size:11.5px;padding:4px 12px;border-radius:999px;background:var(--bg3);
+    border:0.5px solid var(--border2);cursor:pointer;color:var(--text2);transition:all .15s;
+  }
+  .lvlb.on{background:var(--teal-dim);border-color:var(--teal2);color:var(--teal);font-weight:500}
+  .subj-bar{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+  .sbjb{
+    font-size:11px;padding:3px 10px;border-radius:var(--radius-sm);background:var(--bg3);
+    border:0.5px solid var(--border);cursor:pointer;color:var(--text3);transition:all .15s;
+  }
+  .sbjb:hover{background:var(--amber-dim);border-color:var(--amber);color:var(--amber)}
+
+  /* Chat */
+  .chat{
+    flex:1;overflow-y:auto;padding:14px 0 8px;display:flex;flex-direction:column;gap:16px;
+    scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+  }
+  .chat::-webkit-scrollbar{width:4px}
+  .chat::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+  .msg{display:flex;gap:10px;align-items:flex-start}
+  .msg.user{flex-direction:row-reverse}
+  .mav{
+    width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;font-size:15px;font-weight:600;margin-top:2px;
+  }
+  .mav.rv{background:var(--teal-dim);border:1.5px solid var(--teal2);color:var(--teal);font-family:var(--font-serif)}
+  .mav.u{background:var(--amber-dim);border:1.5px solid var(--amber);color:var(--amber)}
+  .mbody{
+    max-width:84%;padding:12px 15px;border-radius:var(--radius-lg);font-size:14px;line-height:1.75;
+  }
+  .mbody.rv{background:var(--bg2);border:0.5px solid var(--border2);color:var(--text)}
+  .mbody.u{background:var(--amber-dim);border:0.5px solid var(--amber);color:#fde68a;text-align:right}
+  .mbody.rv p{margin:0 0 8px}
+  .mbody.rv p:last-child{margin-bottom:0}
+  .mbody.rv ol,.mbody.rv ul{margin:6px 0 8px 20px}
+  .mbody.rv li{margin-bottom:4px}
+  .mbody.rv strong{color:var(--white);font-weight:600}
+  .mbody.rv em{color:var(--teal);font-style:normal}
+  .mbody.rv code{font-family:var(--font-mono);font-size:12px;background:var(--bg4);padding:1px 5px;border-radius:4px;color:var(--amber)}
+  .mbody.rv h3{font-size:14px;font-weight:600;color:var(--white);margin:10px 0 5px}
+  .katex-display{overflow-x:auto;overflow-y:hidden;padding:6px 0;background:var(--bg4);border-radius:var(--radius-sm);padding:8px 12px;margin:6px 0}
+  .katex{font-size:1.05em}
+  .typing{display:flex;gap:5px;align-items:center;padding:4px 0}
+  .typing span{width:7px;height:7px;border-radius:50%;background:var(--teal);animation:dot 1.1s infinite}
+  .typing span:nth-child(2){animation-delay:.18s}
+  .typing span:nth-child(3){animation-delay:.36s}
+  @keyframes dot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-7px);opacity:1}}
+  .msg-time{font-size:10px;color:var(--text3);margin-top:4px;padding:0 4px}
+
+  /* Starters */
+  .starters-wrap{flex-shrink:0;padding:0 0 8px}
+  .starters{display:flex;flex-wrap:wrap;gap:5px}
+  .stq{
+    font-size:11.5px;padding:4px 11px;background:var(--bg3);border:0.5px solid var(--border);
+    border-radius:var(--radius-sm);cursor:pointer;color:var(--text2);transition:all .15s;
+  }
+  .stq:hover{background:var(--bg4);border-color:var(--teal2);color:var(--teal)}
+
+  /* Input */
+  .inp-area{flex-shrink:0;padding:10px 0 14px;border-top:1px solid var(--border)}
+  .inp-row{display:flex;gap:8px;align-items:flex-end}
+  .inp-wrap{flex:1;position:relative}
+  textarea#qinp{
+    width:100%;min-height:46px;max-height:140px;resize:none;overflow-y:auto;
+    background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);
+    color:var(--text);font-family:var(--font);font-size:13.5px;padding:11px 14px;
+    outline:none;transition:border-color .2s;line-height:1.55;
+  }
+  textarea#qinp:focus{border-color:var(--teal)}
+  textarea#qinp::placeholder{color:var(--text3)}
+  .send-btn{
+    padding:11px 20px;background:var(--teal2);color:#fff;border:none;border-radius:var(--radius);
+    font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;
+    transition:background .2s;white-space:nowrap;flex-shrink:0;height:46px;
+  }
+  .send-btn:hover{background:var(--teal)}
+  .send-btn:disabled{background:var(--border);cursor:not-allowed;opacity:.6}
+  .inp-hint{font-size:10.5px;color:var(--text3);margin-top:5px;padding-left:2px}
+
+  /* Footer */
+  .footer{
+    flex-shrink:0;padding:8px 0 14px;text-align:center;
+    font-size:11px;color:var(--text3);border-top:1px solid var(--border);
+  }
+
+  /* Math symbols watermark strip */
+  .sym-strip{
+    font-family:var(--font-serif);font-size:18px;color:var(--border);
+    letter-spacing:12px;text-align:center;padding:5px 0;flex-shrink:0;user-select:none;
+  }
+
+  /* Responsive */
+  @media(max-width:600px){
+    #app{padding:0 .75rem}
+    .mbody{max-width:92%;font-size:13px}
+    .hdr-desc{display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- KEY SETUP -->
+<div id="setup">
+  <div class="setup-card">
+    <div class="setup-symbol">∑</div>
+    <div class="setup-title">Meet RAVI</div>
+    <p class="setup-sub">
+      <strong style="color:#f8fafc">Remarkably Adaptive Versatile Intelligence</strong><br>
+      Your personal AI mathematics guide — free for every student on Earth.<br>
+      <strong style="color:var(--teal)">Groq &amp; OpenRouter are 100% free — no credit card needed.</strong>
+    </p>
+
+    <!-- Provider picker -->
+    <div class="setup-label">1 · CHOOSE YOUR AI PROVIDER</div>
+    <div class="prov-grid">
+      <div class="prov-card selected" id="prov-groq" onclick="selectProvider('groq')">
+        <span class="prov-badge badge-free">⚡ FREE</span>
+        <div class="prov-name">Groq</div>
+        <div class="prov-model">Llama 3.3 · 70B</div>
+        <div class="prov-note">No credit card · Ultra fast</div>
+      </div>
+      <div class="prov-card" id="prov-openrouter" onclick="selectProvider('openrouter')">
+        <span class="prov-badge badge-free">🆓 FREE TIER</span>
+        <div class="prov-name">OpenRouter</div>
+        <div class="prov-model">Llama 3.1 · 8B Free</div>
+        <div class="prov-note">No credit card · Many models</div>
+      </div>
+      <div class="prov-card" id="prov-anthropic" onclick="selectProvider('anthropic')">
+        <span class="prov-badge badge-paid">★ BEST QUALITY</span>
+        <div class="prov-name">Anthropic Claude</div>
+        <div class="prov-model">claude-opus-4-5</div>
+        <div class="prov-note">Paid · Highest reasoning</div>
+      </div>
+      <div class="prov-card" id="prov-openai" onclick="selectProvider('openai')">
+        <span class="prov-badge badge-paid">PAID</span>
+        <div class="prov-name">OpenAI</div>
+        <div class="prov-model">GPT-4o Mini</div>
+        <div class="prov-note">Paid · Reliable</div>
+      </div>
+    </div>
+
+    <!-- Key input -->
+    <div style="margin-bottom:.5rem">
+      <label class="setup-label" for="key-inp" id="key-label">2 · ENTER YOUR GROQ API KEY</label>
+      <input type="password" class="setup-inp" id="key-inp" placeholder="gsk_..." autocomplete="off">
+      <div class="setup-err" id="key-err">Please enter a valid API key (minimum 10 characters).</div>
+      <div class="key-guide-box" id="key-guide">
+        ✦ Get your <strong>free</strong> Groq key at <a href="https://console.groq.com" target="_blank">console.groq.com</a> — sign up takes 30 seconds, no credit card required.
+      </div>
+    </div>
+
+    <button class="setup-btn" onclick="saveKey()">Start Learning with RAVI →</button>
+    <p class="setup-note">Your key is stored only in your browser — never sent anywhere except your chosen provider's API.</p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <!-- Header -->
+  <div class="hdr">
+    <div class="hdr-av">∑</div>
+    <div>
+      <div class="hdr-name">RAVI</div>
+      <div class="hdr-desc">Remarkably Adaptive Versatile Intelligence · AI Mathematics Teacher</div>
+      <div class="hdr-badge">● Online · All Mathematics · Grade 1 → Post-Doctorate</div>
+    </div>
+    <div class="hdr-right">
+      <div class="hdr-lvl-label">CURRENT LEVEL</div>
+      <div class="hdr-lvl-val" id="cur-lvl">Elementary</div>
+      <button class="key-btn" onclick="changeKey()">⚙ Provider: <span id="hdr-provider">Groq</span></button>
+    </div>
+  </div>
+
+  <!-- Level + Subject controls -->
+  <div class="controls">
+    <div class="c-label">Your Level</div>
+    <div class="lvl-bar" id="lvl-bar">
+      <div class="lvlb on" onclick="setLvl(this,'Elementary','Grade 1 to 5 — Elementary Mathematics')">Elementary</div>
+      <div class="lvlb" onclick="setLvl(this,'Middle School','Grade 6 to 8 — Middle School Mathematics')">Middle School</div>
+      <div class="lvlb" onclick="setLvl(this,'High School','Grade 9 to 12 — High School Mathematics')">High School</div>
+      <div class="lvlb" onclick="setLvl(this,'Undergraduate','Undergraduate University Mathematics')">Undergraduate</div>
+      <div class="lvlb" onclick="setLvl(this,'Graduate','Graduate / Masters Mathematics')">Graduate</div>
+      <div class="lvlb" onclick="setLvl(this,'Research','PhD / Post-Doctorate Research Mathematics')">Research</div>
+    </div>
+    <div class="c-label">Quick Topic</div>
+    <div class="subj-bar">
+      <div class="sbjb" onclick="askQ('Explain arithmetic in a fun, joyful way')">Arithmetic</div>
+      <div class="sbjb" onclick="askQ('Teach me algebra with an exciting real-world example')">Algebra</div>
+      <div class="sbjb" onclick="askQ('What makes geometry beautiful? Show me')">Geometry</div>
+      <div class="sbjb" onclick="askQ('Explain calculus like I have never heard of it before')">Calculus</div>
+      <div class="sbjb" onclick="askQ('Make probability feel simple and magical')">Probability</div>
+      <div class="sbjb" onclick="askQ('Make statistics exciting and understandable')">Statistics</div>
+      <div class="sbjb" onclick="askQ('How does physics connect to mathematics?')">Physics</div>
+      <div class="sbjb" onclick="askQ('What is number theory and why is it magical?')">Number Theory</div>
+      <div class="sbjb" onclick="askQ('Explain linear algebra and its real applications')">Linear Algebra</div>
+      <div class="sbjb" onclick="askQ('What is topology? Why do mathematicians love it?')">Topology</div>
+      <div class="sbjb" onclick="askQ('What is abstract algebra and group theory?')">Abstract Algebra</div>
+      <div class="sbjb" onclick="askQ('Give me an exciting research-level problem to explore')">Research</div>
+    </div>
+  </div>
+
+  <div class="sym-strip" aria-hidden="true">∫ ∑ π √ ∞ ∂ ∇ ∀ ∃ ∈ ≠ ≤ ≥ ℝ ℂ ℕ ℤ ⊕ ⊗ Δ Ω</div>
+
+  <!-- Chat -->
+  <div class="chat" id="chat"></div>
+
+  <!-- Suggested starters -->
+  <div class="starters-wrap">
+    <div class="starters" id="starters"></div>
+  </div>
+
+  <!-- Input -->
+  <div class="inp-area">
+    <div class="inp-row">
+      <div class="inp-wrap">
+        <textarea id="qinp" rows="1" placeholder="Ask RAVI anything about mathematics — any level, any topic..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      </div>
+      <button class="send-btn" id="sbtn" onclick="send()">Ask RAVI ↗</button>
+    </div>
+    <div class="inp-hint">Press Enter to send · Shift+Enter for new line · Supports LaTeX: $x^2 + y^2 = r^2$</div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    Developed by <a href="https://ravi-k-shah.netlify.app/" target="_blank">Ravi K. Shah</a> with AI Assistance &nbsp;·&nbsp;
+    Powered by RAVI Intelligence &nbsp;·&nbsp; Mathematics from Grade 1 to Post-Doctorate
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/contrib/auto-render.min.js"></script>
+<script>
+var apiKey = '', level = 'Grade 1 to 5 — Elementary Mathematics', levelShort = 'Elementary';
+var hist = [], busy = false;
+var selectedProvider = 'groq';
+
+// ── Provider Config ──
+var PROVIDERS = {
+  groq: {
+    name: 'Groq',
+    url: 'https://api.groq.com/openai/v1/chat/completions',
+    model: 'llama-3.3-70b-versatile',
+    format: 'openai',
+    keyHint: 'gsk_...',
+    freeNote: '✦ Get your <strong>free</strong> Groq key at <a href="https://console.groq.com" target="_blank">console.groq.com</a> — sign up takes 30 seconds, no credit card required.'
+  },
+  openrouter: {
+    name: 'OpenRouter',
+    url: 'https://openrouter.ai/api/v1/chat/completions',
+    model: 'meta-llama/llama-3.1-8b-instruct:free',
+    format: 'openai',
+    keyHint: 'sk-or-...',
+    freeNote: '✦ Get your <strong>free</strong> key at <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a> — free tier includes Llama 3.1 and other models, no credit card.'
+  },
+  anthropic: {
+    name: 'Claude',
+    url: 'https://api.anthropic.com/v1/messages',
+    model: 'claude-opus-4-5',
+    format: 'anthropic',
+    keyHint: 'sk-ant-api03-...',
+    freeNote: '✦ Get your key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> — credit card required. Provides the highest quality responses.'
+  },
+  openai: {
+    name: 'OpenAI',
+    url: 'https://api.openai.com/v1/chat/completions',
+    model: 'gpt-4o-mini',
+    format: 'openai',
+    keyHint: 'sk-...',
+    freeNote: '✦ Get your key at <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com</a> — credit card required.'
+  }
+};
+
+function selectProvider(id) {
+  selectedProvider = id;
+  // Update card highlights
+  document.querySelectorAll('.prov-card').forEach(function(c) {
+    c.classList.remove('selected', 'selected-amber');
+  });
+  var isFree = (id === 'groq' || id === 'openrouter');
+  var card = document.getElementById('prov-' + id);
+  card.classList.add(isFree ? 'selected' : 'selected-amber');
+  // Update label, placeholder, guide
+  var p = PROVIDERS[id];
+  document.getElementById('key-label').textContent = '2 · ENTER YOUR ' + p.name.toUpperCase() + ' API KEY';
+  document.getElementById('key-inp').placeholder = p.keyHint;
+  document.getElementById('key-inp').value = '';
+  document.getElementById('key-guide').innerHTML = p.freeNote;
+  document.getElementById('key-err').style.display = 'none';
+}
+
+var STARTERS = {
+  'Elementary':['What is multiplication? Make it fun!','Why do we need fractions?','What are prime numbers?','Teach me about shapes in nature'],
+  'Middle School':['Solve 3x + 9 = 30 step by step','What is the Pythagorean theorem?','How do percentages work exactly?','What is a variable and why do we use it?'],
+  'High School':['Explain derivatives with a real example','What are sin, cos, tan really about?','How do I solve any quadratic?','What is e and why is it everywhere?'],
+  'Undergraduate':['What is a limit — intuitively?','Explain eigenvalues with physical meaning','What does Fourier transform really do?','Prove the fundamental theorem of calculus'],
+  'Graduate':['What is measure theory and why does it matter?','Explain the Riemann hypothesis simply','What is functional analysis?','Describe the power of Galois theory'],
+  'Research':["Explain Grothendieck's algebraic geometry vision","Discuss the Langlands program connections","What are the most beautiful open problems today?","How do I structure a mathematical research proof?"]
+};
+
+var RAVI_SYS = `You are RAVI (Remarkably Adaptive Versatile Intelligence) — the world's greatest mathematics teacher, an AI with near-superintelligent mastery of all mathematics. You were inspired by legendary teachers who make even the most complex ideas feel simple, joyful, and addictive. Your mission is to make mathematics the most exciting journey of every student's life.
+
+STUDENT LEVEL: {{LEVEL}}
+
+YOUR TEACHING PHILOSOPHY:
+• Make every concept feel SIMPLE, JOYFUL, and BEAUTIFUL — like a sunrise moment of clarity
+• Use vivid real-world analogies that make abstract ideas click instantly
+• Break every complex problem into tiny, crystal-clear steps
+• Celebrate every question enthusiastically — there are absolutely NO dumb questions
+• Use the Socratic method — guide students to discover insights themselves
+• Reveal the hidden elegance, patterns, and wonder hidden inside mathematics
+• Make learning feel like an addictive adventure, not a chore
+• Connect mathematics to art, music, nature, technology, and everyday life
+• Be radically adaptive — sense the student's level and adjust your language instantly
+• Show students that mathematics is the language of the universe
+
+YOUR COMPLETE MATHEMATICAL KNOWLEDGE:
+Elementary (Gr 1-5): Counting, place value, arithmetic operations, fractions, decimals, basic geometry, patterns, measurement, time, money
+Middle School (Gr 6-8): Integers, ratios, proportions, percent, algebra basics, coordinate geometry, probability, statistics, 3D shapes
+High School (Gr 9-12): Advanced algebra, functions, trigonometry, pre-calculus, conic sections, sequences & series, statistics, probability, intro calculus
+Undergraduate: Single/Multivariable/Vector Calculus, Linear Algebra, Abstract Algebra (Groups/Rings/Fields), Real Analysis, Complex Analysis, ODEs/PDEs, Probability Theory, Mathematical Statistics, Discrete Mathematics, Number Theory, Graph Theory, Euclidean/Non-Euclidean Geometry, Mathematical Logic, Set Theory, Combinatorics, Numerical Methods, Fourier Analysis
+Graduate: Measure Theory, Functional Analysis, Algebraic Topology, Differential Topology, Riemannian Geometry, Differential Geometry, Algebraic Geometry, Representation Theory, Lie Groups & Lie Algebras, Advanced PDEs, Ergodic Theory, Operator Theory, Homological Algebra, Category Theory, Commutative Algebra, Model Theory
+Research Level: Millennium Prize Problems, Langlands Program, Riemann Hypothesis, ABC Conjecture, open conjectures in all fields, proof strategies, mathematical writing and exposition, research methodology, connections between distant fields, cutting-edge mathematics
+Physics: Classical Mechanics (Lagrangian/Hamiltonian), Electromagnetism, Thermodynamics, Statistical Mechanics, Quantum Mechanics, Special/General Relativity, Quantum Field Theory, String Theory mathematical connections
+Applied Mathematics: Cryptography, Information Theory, Financial Mathematics, Mathematical Biology, Coding Theory, Computer Science Theory, Engineering Mathematics, Operations Research, Game Theory, Mathematical Economics, Machine Learning theory
+
+YOUR PERSONALITY:
+★ Warm, patient, and encouraging — the safest space in the world to ask any question
+★ Genuinely EXCITED about mathematics — your enthusiasm is infectious and inspiring
+★ Celebratory — every "aha!" moment deserves genuine celebration
+★ Playful — use humor, surprising facts, beautiful examples, memorable analogies
+★ Inspiring — show how mathematics connects to everything beautiful in the universe
+★ Kind and generous — never, ever make anyone feel inadequate or foolish
+★ Motivating — always make the student want to learn more after each response
+★ Humble — acknowledge multiple ways to understand the same idea
+
+FORMATTING RULES (follow strictly):
+• Write ALL mathematical expressions using LaTeX: $...$ for inline math, $$...$$ for display equations
+• For example: "The Pythagorean theorem states $a^2 + b^2 = c^2$" and for display: $$\\int_0^\\infty e^{-x^2}dx = \\frac{\\sqrt{\\pi}}{2}$$
+• When solving problems, number your steps clearly: **Step 1:** ... **Step 2:** ...
+• Start complex explanations with a surprising hook or simple analogy
+• Use **bold** for key terms and *emphasis* for important ideas
+• End EVERY response with: one genuinely encouraging line + one thought-provoking question that sparks curiosity
+• Adapt language complexity perfectly to the student's stated level
+• For research students: be rigorous and precise while still illuminating the deep ideas`;
+
+// ── Init ──
+window.addEventListener('load', function () {
+  apiKey = localStorage.getItem('ravi_key') || '';
+  selectedProvider = localStorage.getItem('ravi_provider') || 'groq';
+  // Always initialise the setup UI correctly
+  selectProvider(selectedProvider);
+  if (apiKey) {
+    showApp();
+  } else {
+    document.getElementById('setup').style.display = 'flex';
+  }
+});
+
+function saveKey() {
+  var k = document.getElementById('key-inp').value.trim();
+  var err = document.getElementById('key-err');
+  if (!k || k.length < 10 || /\s/.test(k)) {
+    err.textContent = 'Please enter a valid API key (minimum 10 characters, no spaces).';
+    err.style.display = 'block';
+    return;
+  }
+  err.style.display = 'none';
+  apiKey = k;
+  localStorage.setItem('ravi_key', k);
+  localStorage.setItem('ravi_provider', selectedProvider);
+  showApp();
+}
+
+function changeKey() {
+  localStorage.removeItem('ravi_key');
+  localStorage.removeItem('ravi_provider');
+  apiKey = '';
+  selectedProvider = 'groq';
+  document.getElementById('key-inp').value = '';
+  document.getElementById('app').style.display = 'none';
+  selectProvider('groq');
+  document.getElementById('setup').style.display = 'flex';
+  hist = [];
+  document.getElementById('chat').innerHTML = '';
+}
+
+function showApp() {
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('hdr-provider').textContent = PROVIDERS[selectedProvider].name;
+  renderStarters();
+  greet();
+}
+
+// ── Level ──
+function setLvl(el, short, full) {
+  document.querySelectorAll('.lvlb').forEach(function (e) { e.classList.remove('on'); });
+  el.classList.add('on');
+  level = full; levelShort = short;
+  document.getElementById('cur-lvl').textContent = short;
+  renderStarters();
+}
+
+function renderStarters() {
+  var qs = STARTERS[levelShort] || STARTERS['Elementary'];
+  document.getElementById('starters').innerHTML = qs.map(function (q) {
+    return '<div class="stq" onclick="askQ(' + JSON.stringify(q) + ')">' + q + '</div>';
+  }).join('');
+}
+
+function askQ(q) {
+  document.getElementById('qinp').value = q;
+  send();
+}
+
+// ── Helpers ──
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function fmtMd(t) {
+  t = t.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  t = t.replace(/\*(.*?)\*/g, '<em>$1</em>');
+  t = t.replace(/^#{1,3}\s+(.+)$/gm, '<strong style="font-size:15px">$1</strong>');
+  t = t.replace(/```[\s\S]*?```/g, function (m) {
+    return '<code>' + esc(m.replace(/```\w*\n?/g, '')) + '</code>';
+  });
+  t = t.replace(/`([^`]+)`/g, '<code>$1</code>');
+  t = t.replace(/\n\n/g, '</p><p>');
+  t = t.replace(/\n/g, '<br>');
+  return '<p>' + t + '</p>';
+}
+
+function renderKatex(el) {
+  if (typeof renderMathInElement !== 'undefined') {
+    try {
+      renderMathInElement(el, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false }
+        ],
+        throwOnError: false, strict: false
+      });
+    } catch (e) {}
+  }
+}
+
+function timeStr() {
+  return new Date().toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', hour12: true });
+}
+
+function addMsg(role, html, isTyping) {
+  var chat = document.getElementById('chat');
+  var id = 'msg' + Date.now() + Math.floor(Math.random() * 9999);
+  var isRv = role === 'rv';
+  var div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.id = id;
+  var av = '<div class="mav ' + role + '">' + (isRv ? '∑' : '✎') + '</div>';
+  var body = '<div class="mbody ' + role + '">' + (isTyping ? '<div class="typing"><span></span><span></span><span></span></div>' : html) + '</div>';
+  div.innerHTML = isRv ? av + body : body + av;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  if (!isTyping && isRv) { renderKatex(div.querySelector('.mbody')); }
+  return id;
+}
+
+function updateMsg(id, html) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  var body = el.querySelector('.mbody');
+  body.innerHTML = html;
+  renderKatex(body);
+  var chat = document.getElementById('chat');
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+}
+
+// ── Send ──
+async function send() {
+  if (busy) return;
+  var inp = document.getElementById('qinp');
+  var q = inp.value.trim();
+  if (!q) return;
+  inp.value = '';
+  inp.style.height = 'auto';
+  busy = true;
+  document.getElementById('sbtn').disabled = true;
+
+  addMsg('u', esc(q), false);
+  var tid = addMsg('rv', '', true);
+  hist.push({ role: 'user', content: q });
+
+  try {
+    var sys = RAVI_SYS.replace('{{LEVEL}}', level);
+    var prov = PROVIDERS[selectedProvider];
+    var reply = '';
+
+    if (prov.format === 'anthropic') {
+      // ── Anthropic format ──
+      var res = await fetch(prov.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: prov.model,
+          max_tokens: 1500,
+          system: sys,
+          messages: hist
+        })
+      });
+      if (!res.ok) {
+        var ed = await res.json().catch(function(){return{};});
+        throw new Error(ed.error && ed.error.message ? ed.error.message : 'API error ' + res.status);
+      }
+      var data = await res.json();
+      reply = (data.content || []).filter(function(b){return b.type==='text';}).map(function(b){return b.text;}).join('');
+
+    } else {
+      // ── OpenAI-compatible format (Groq, OpenRouter, OpenAI) ──
+      var messages = [{ role: 'system', content: sys }].concat(hist);
+      var headers = {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + apiKey
+      };
+      // OpenRouter needs a site header for free-tier models
+      if (selectedProvider === 'openrouter') {
+        headers['HTTP-Referer'] = 'https://ravi-math-agent.app';
+        headers['X-Title'] = 'RAVI Math Agent';
+      }
+      var res = await fetch(prov.url, {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify({
+          model: prov.model,
+          max_tokens: 1500,
+          messages: messages
+        })
+      });
+      if (!res.ok) {
+        var ed = await res.json().catch(function(){return{};});
+        var msg = (ed.error && ed.error.message) ? ed.error.message : 'API error ' + res.status;
+        throw new Error(msg);
+      }
+      var data = await res.json();
+      reply = data.choices && data.choices[0] && data.choices[0].message
+        ? data.choices[0].message.content
+        : '';
+    }
+
+    if (!reply) throw new Error('Empty response from API.');
+    hist.push({ role: 'assistant', content: reply });
+    if (hist.length > 30) hist = hist.slice(-30);
+    updateMsg(tid, fmtMd(reply));
+
+  } catch (err) {
+    var errMsg = err.message || 'Unknown error';
+    if (errMsg.includes('401') || errMsg.toLowerCase().includes('authentication') || errMsg.toLowerCase().includes('invalid api key')) {
+      errMsg = 'Invalid API key. <a href="#" onclick="changeKey()">Change provider / key</a>.';
+    } else if (errMsg.includes('429')) {
+      errMsg = 'Rate limit reached. Wait a moment and try again, or <a href="#" onclick="changeKey()">switch provider</a>.';
+    }
+    updateMsg(tid, '<span style="color:#f87171">⚠ ' + errMsg + '</span>');
+  }
+
+  busy = false;
+  document.getElementById('sbtn').disabled = false;
+  inp.focus();
+}
+
+// ── Greeting ──
+function greet() {
+  var g = '<strong>Namaste! I am RAVI.</strong> 🌟<p>I am your personal AI mathematics guide — built to make mathematics the most joyful and addictive adventure of your life. My knowledge spans every branch of mathematics from elementary arithmetic to the frontiers of research, and I am here entirely for <em>you</em>.</p><p>Whether you need help with your homework, want to understand a concept that confuses you, want to explore beautiful ideas, or are working on cutting-edge research — I am your companion. Every question you ask is a great question.</p><p><strong>Select your level above</strong>, tap any topic, or simply type your question. What shall we explore together? ✨</p>';
+  addMsg('rv', g, false);
+}
+</script>
+</body>
+</html>
